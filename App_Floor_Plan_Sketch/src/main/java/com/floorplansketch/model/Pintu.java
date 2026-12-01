@@ -4,8 +4,13 @@ public class Pintu extends Komponen {
 
     private String orientasi;
 
-    public Pintu(double lebar, double tinggi, String orientasi) {
-        super(lebar, tinggi);
+    public Pintu(String orientasi) {
+
+        super(
+                orientasi.equalsIgnoreCase("horizontal") ? 40 : 10,
+                orientasi.equalsIgnoreCase("horizontal") ? 10 : 40
+        );
+
         this.orientasi = orientasi;
     }
 

@@ -5,8 +5,13 @@ public class Jendela extends Komponen {
 
     private String orientasi;
 
-    public Jendela(double lebar, double tinggi, String orientasi) {
-        super(lebar, tinggi);
+    public Jendela(String orientasi) {
+
+        super(
+                orientasi.equalsIgnoreCase("horizontal") ? 20 : 8,
+                orientasi.equalsIgnoreCase("horizontal") ? 8 : 20
+        );
+
         this.orientasi = orientasi;
     }
 

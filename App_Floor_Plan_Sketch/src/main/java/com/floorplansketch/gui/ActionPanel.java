@@ -132,6 +132,8 @@ public class ActionPanel extends VBox {
     }
 
     // Membuat form input
+
+    // Membuat form input
     private void buatForm(String judul,
                           boolean menggunakanOrientasi,
                           String tipe) {
@@ -140,16 +142,28 @@ public class ActionPanel extends VBox {
 
         Label judulLabel = new Label("Add " + judul);
 
-        // Input posisi dan ukuran
+        // Input posisi
         TextField xInput = new TextField();
         TextField yInput = new TextField();
-        TextField lebarInput = new TextField();
-        TextField tinggiInput = new TextField();
 
         xInput.setPromptText("Posisi X");
         yInput.setPromptText("Posisi Y");
-        lebarInput.setPromptText("Lebar");
-        tinggiInput.setPromptText("Tinggi");
+
+        // Input ukuran khusus Ruang
+        TextField lebarInput;
+        TextField tinggiInput;
+
+        if ("Ruang".equals(tipe)) {
+
+            lebarInput = new TextField();
+            tinggiInput = new TextField();
+
+            lebarInput.setPromptText("Lebar");
+            tinggiInput.setPromptText("Tinggi");
+        } else {
+            tinggiInput = null;
+            lebarInput = null;
+        }
 
         // Grid input
         GridPane inputGrid = new GridPane();
@@ -163,11 +177,15 @@ public class ActionPanel extends VBox {
         inputGrid.add(new Label("Posisi Y"), 0, 1);
         inputGrid.add(yInput, 1, 1);
 
-        inputGrid.add(new Label("Lebar"), 0, 2);
-        inputGrid.add(lebarInput, 1, 2);
+        // Menampilkan ukuran hanya untuk Ruang
+        if ("Ruang".equals(tipe)) {
 
-        inputGrid.add(new Label("Tinggi"), 0, 3);
-        inputGrid.add(tinggiInput, 1, 3);
+            inputGrid.add(new Label("Lebar"), 0, 2);
+            inputGrid.add(lebarInput, 1, 2);
+
+            inputGrid.add(new Label("Tinggi"), 0, 3);
+            inputGrid.add(tinggiInput, 1, 3);
+        }
 
         // Input orientasi
         ComboBox<String> orientasiInput = null;
@@ -183,8 +201,19 @@ public class ActionPanel extends VBox {
 
             orientasiInput.setPromptText("Orientasi");
 
-            inputGrid.add(new Label("Orientasi"), 0, 4);
-            inputGrid.add(orientasiInput, 1, 4);
+            int barisOrientasi = "Ruang".equals(tipe) ? 4 : 2;
+
+            inputGrid.add(
+                    new Label("Orientasi"),
+                    0,
+                    barisOrientasi
+            );
+
+            inputGrid.add(
+                    orientasiInput,
+                    1,
+                    barisOrientasi
+            );
         }
 
         // Tombol Add dan Cancel
@@ -192,6 +221,7 @@ public class ActionPanel extends VBox {
         Button cancelButton = new Button("Cancel");
 
         HBox buttonPanel = new HBox(10);
+
         buttonPanel.getChildren().addAll(
                 addButton,
                 cancelButton
@@ -209,56 +239,71 @@ public class ActionPanel extends VBox {
 
         addButton.setOnAction(e -> {
 
-            // Memeriksa input angka
+            // Memeriksa input posisi
             if (!angkaValid(xInput.getText())
-                    || !angkaValid(yInput.getText())
-                    || !angkaValid(lebarInput.getText())
-                    || !angkaValid(tinggiInput.getText())) {
+                    || !angkaValid(yInput.getText())) {
 
-                log.tambahLog("Input tidak valid.");
+                log.tambahLog("Input posisi tidak valid.");
                 return;
             }
 
             double x = Double.parseDouble(xInput.getText());
             double y = Double.parseDouble(yInput.getText());
-            double lebar = Double.parseDouble(lebarInput.getText());
-            double tinggi = Double.parseDouble(tinggiInput.getText());
 
-            // Memeriksa ukuran
-            if (lebar <= 0 || tinggi <= 0) {
-                log.tambahLog("Ukuran komponen harus lebih dari 0.");
-                return;
+            double lebar = 0;
+            double tinggi = 0;
+
+            // Validasi ukuran khusus Ruang
+            if ("Ruang".equals(tipe)) {
+
+                if (!angkaValid(lebarInput.getText())
+                        || !angkaValid(tinggiInput.getText())) {
+
+                    log.tambahLog("Input ukuran tidak valid.");
+                    return;
+                }
+
+                lebar = Double.parseDouble(lebarInput.getText());
+                tinggi = Double.parseDouble(tinggiInput.getText());
+
+                if (lebar <= 0 || tinggi <= 0) {
+
+                    log.tambahLog(
+                            "Ukuran komponen harus lebih dari 0."
+                    );
+
+                    return;
+                }
             }
 
             // Membuat objek komponen
             Komponen komponen = null;
 
             if ("Ruang".equals(tipe)) {
+
                 komponen = new Ruang(lebar, tinggi);
             }
             else if ("Pintu".equals(tipe)) {
 
                 if (finalOrientasiInput.getValue() == null) {
+
                     log.tambahLog("Orientasi belum dipilih.");
                     return;
                 }
 
                 komponen = new Pintu(
-                        lebar,
-                        tinggi,
                         finalOrientasiInput.getValue()
                 );
             }
             else if ("Jendela".equals(tipe)) {
 
                 if (finalOrientasiInput.getValue() == null) {
+
                     log.tambahLog("Orientasi belum dipilih.");
                     return;
                 }
 
                 komponen = new Jendela(
-                        lebar,
-                        tinggi,
                         finalOrientasiInput.getValue()
                 );
             }
@@ -278,6 +323,7 @@ public class ActionPanel extends VBox {
                 tampilkanMenuUtama();
             }
             else {
+
                 log.tambahLog(
                         tipe + " gagal ditambahkan."
                 );
@@ -289,6 +335,7 @@ public class ActionPanel extends VBox {
             tampilkanMenuUtama();
         });
     }
+
 
     // Form Ruang
     private void tampilkanFormRuang() {
