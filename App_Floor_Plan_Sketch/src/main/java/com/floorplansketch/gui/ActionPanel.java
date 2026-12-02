@@ -165,8 +165,13 @@ public class ActionPanel extends VBox {
                 log.tambahLog("Pilih komponen terlebih dahulu.");
                 return;
             }
-
-            if (drawing.hapusKomponen(komponen)) {
+            else if (drawing.ruangMemilikiKomponen(komponen)) {
+                log.tambahLog(
+                        "Ruang tidak dapat dihapus karena masih memiliki Pintu/Jendela."
+                );
+                return;
+            }
+            else if (drawing.hapusKomponen(komponen)) {
 
                 canvas.renderKomponen();
                 info.updateInfo(null);
@@ -177,7 +182,6 @@ public class ActionPanel extends VBox {
 
             }
             else {
-
                 log.tambahLog("Komponen gagal dihapus.");
             }
         });
@@ -640,6 +644,80 @@ public class ActionPanel extends VBox {
         xInput.setPromptText("Posisi X Baru");
         yInput.setPromptText("Posisi Y Baru");
 
+        Komponen komponenTerpilih = drawing.getKomponenTerpilih();
+
+        Label rekomendasiLabel = new Label();
+        rekomendasiLabel.setWrapText(true);
+
+        if (komponenTerpilih instanceof Pintu
+                || komponenTerpilih instanceof Jendela) {
+
+            String orientasi;
+
+            if (komponenTerpilih instanceof Pintu) {
+                orientasi = ((Pintu) komponenTerpilih).getOrientasi();
+            }
+            else {
+                orientasi = ((Jendela) komponenTerpilih).getOrientasi();
+            }
+
+            StringBuilder rekomendasi = new StringBuilder();
+
+            for (Komponen item : drawing.getDaftarKomponen()) {
+
+                if (!(item instanceof Ruang)) {
+                    continue;
+                }
+
+                Ruang ruang = (Ruang) item;
+
+                double x = ruang.getPosisiX();
+                double y = ruang.getPosisiY();
+
+                double lebarKomponen = komponenTerpilih.getLebar();
+                double tinggiKomponen = komponenTerpilih.getTinggi();
+
+                rekomendasi.append("Ruang:\n");
+
+                if (orientasi.equalsIgnoreCase("Horizontal")) {
+
+                    rekomendasi.append("Y = ")
+                            .append(y).append(" atau ")
+                            .append(y + ruang.getTinggi() - tinggiKomponen)
+                            .append("\n");
+
+                    rekomendasi.append("Rentang X = ")
+                            .append(x + 10).append(" sampai ")
+                            .append(x + ruang.getLebar() - lebarKomponen - 10)
+                            .append("\n\n");
+
+                }
+                else {
+
+                    rekomendasi.append("X = ")
+                            .append(x).append(" atau ")
+                            .append(x + ruang.getLebar() - lebarKomponen)
+                            .append("\n");
+
+                    rekomendasi.append("Rentang Y = ")
+                            .append(y + 10).append(" sampai ")
+                            .append(y + ruang.getTinggi() - tinggiKomponen - 10)
+                            .append("\n\n");
+                }
+            }
+
+            rekomendasiLabel.setText(
+                    rekomendasi.length() == 0
+                            ? "Belum ada Ruang."
+                            : "Rekomendasi posisi:\n" + rekomendasi
+            );
+        }
+        else {
+            rekomendasiLabel.setText(
+                    "Masukkan posisi baru untuk memindahkan Ruang."
+            );
+        }
+
         Button moveButton = new Button("Move");
         Button cancelButton = new Button("Cancel");
 
@@ -653,6 +731,7 @@ public class ActionPanel extends VBox {
                 judulLabel,
                 xInput,
                 yInput,
+                rekomendasiLabel,
                 buttonPanel
         );
 
