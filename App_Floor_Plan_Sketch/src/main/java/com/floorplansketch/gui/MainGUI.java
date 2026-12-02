@@ -24,7 +24,7 @@ public class MainGUI extends Application {
         LogPanel log = new LogPanel();
         InfoPanel info = new InfoPanel();
         DrawingCanvas canvas = new DrawingCanvas(drawing);
-        ActionPanel action = new ActionPanel(drawing, canvas, log);
+        ActionPanel action = new ActionPanel(drawing, canvas, log, info);
         JudulTop judul = new JudulTop();
 
 

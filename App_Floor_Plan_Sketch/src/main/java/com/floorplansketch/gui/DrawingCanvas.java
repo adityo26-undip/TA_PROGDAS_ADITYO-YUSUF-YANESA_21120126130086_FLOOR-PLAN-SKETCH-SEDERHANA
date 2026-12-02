@@ -195,6 +195,21 @@ public class DrawingCanvas extends StackPane {
 
 // Menggambar label
             renderLabel(komponen, nomor);
+
+            // Highlight select
+            // Menandai komponen yang sedang dipilih
+            if (komponen == drawing.getKomponenTerpilih()) {
+
+                gc.setStroke(Color.ORANGE);
+                gc.setLineWidth(3);
+
+                gc.strokeRect(
+                        x - 3,
+                        y - 3,
+                        lebar + 6,
+                        tinggi + 6
+                );
+            }
         }
     }
     // Menampilkan nama komponen pada Canvas

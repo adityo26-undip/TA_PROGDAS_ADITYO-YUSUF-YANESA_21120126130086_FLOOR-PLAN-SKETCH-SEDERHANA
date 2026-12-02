@@ -28,14 +28,17 @@ public class ActionPanel extends VBox {
     private Button moveButton;
     private Button deleteButton;
 
+    private InfoPanel info;
+
     // Constructor
     public ActionPanel(DrawingController drawing,
                        DrawingCanvas canvas,
-                       LogPanel log) {
+                       LogPanel log, InfoPanel info) {
 
         this.drawing = drawing;
         this.canvas = canvas;
         this.log = log;
+        this.info = info;
 
         // Konfigurasi panel
         setSpacing(15);
@@ -54,6 +57,7 @@ public class ActionPanel extends VBox {
         // Tombol Undo dan Redo
         undoButton = new Button("Undo");
         redoButton = new Button("Redo");
+
 
         HBox historyPanel = new HBox(10);
         historyPanel.getChildren().addAll(
@@ -129,9 +133,56 @@ public class ActionPanel extends VBox {
                 log.tambahLog("Redo gagal.");
             }
         });
-    }
 
-    // Membuat form input
+        //tombol select
+        selectButton.setOnAction(e -> {
+            if (drawing.getKomponenTerpilih() != null) {
+                drawing.batalPilihKomponen();
+                canvas.renderKomponen();
+                info.updateInfo(null);
+                log.tambahLog("Pilihan komponen dibatalkan.");
+            } else {
+                tampilkanFormSelect();
+            }
+        });
+
+        //tombol move
+        moveButton.setOnAction(e -> {
+
+            if (drawing.getKomponenTerpilih() == null) {
+                log.tambahLog("Pilih komponen terlebih dahulu.");
+                return;
+            }
+
+            tampilkanFormMove();
+        });
+
+        deleteButton.setOnAction(e -> {
+
+            Komponen komponen = drawing.getKomponenTerpilih();
+
+            if (komponen == null) {
+                log.tambahLog("Pilih komponen terlebih dahulu.");
+                return;
+            }
+
+            if (drawing.hapusKomponen(komponen)) {
+
+                canvas.renderKomponen();
+                info.updateInfo(null);
+
+                log.tambahLog("Komponen berhasil dihapus.");
+
+                tampilkanMenuUtama();
+
+            }
+            else {
+
+                log.tambahLog("Komponen gagal dihapus.");
+            }
+        });
+
+    }
 
     // Membuat form input
     private void buatForm(String judul,
@@ -188,7 +239,7 @@ public class ActionPanel extends VBox {
         }
 
         // Input orientasi
-        ComboBox<String> orientasiInput = null;
+        ComboBox<String> orientasiInput;
 
         if (menggunakanOrientasi) {
 
@@ -200,6 +251,11 @@ public class ActionPanel extends VBox {
             );
 
             orientasiInput.setPromptText("Orientasi");
+
+            Label rekomendasiLabel = new Label(
+                    "Pilih orientasi untuk melihat rekomendasi posisi."
+            );
+            rekomendasiLabel.setWrapText(true);
 
             int barisOrientasi = "Ruang".equals(tipe) ? 4 : 2;
 
@@ -214,6 +270,100 @@ public class ActionPanel extends VBox {
                     1,
                     barisOrientasi
             );
+
+            inputGrid.add(
+                    rekomendasiLabel,
+                    0,
+                    barisOrientasi + 1,
+                    2,
+                    1
+            );
+
+            orientasiInput.setOnAction(e -> {
+
+                String orientasi = orientasiInput.getValue();
+                StringBuilder rekomendasi = new StringBuilder();
+
+                for (Komponen komponen : drawing.getDaftarKomponen()) {
+
+                    if (!(komponen instanceof Ruang)) {
+                        continue;
+                    }
+
+                    Ruang ruang = (Ruang) komponen;
+
+                    double x = ruang.getPosisiX();
+                    double y = ruang.getPosisiY();
+                    double lebarRuang = ruang.getLebar();
+                    double tinggiRuang = ruang.getTinggi();
+
+                    // Ukuran komponen berdasarkan orientasi
+                    double lebarKomponen;
+                    double tinggiKomponen;
+
+                    if ("Pintu".equals(tipe)) {
+                        Pintu pintu = new Pintu(orientasi);
+                        lebarKomponen = pintu.getLebar();
+                        tinggiKomponen = pintu.getTinggi();
+                    }
+                    else {
+                        Jendela jendela = new Jendela(orientasi);
+                        lebarKomponen = jendela.getLebar();
+                        tinggiKomponen = jendela.getTinggi();
+                    }
+
+                    rekomendasi.append("Ruang:\n");
+
+                    if (orientasi.equals("Horizontal")) {
+
+                        double yAtas = y;
+                        double yBawah = y + tinggiRuang - tinggiKomponen;
+
+                        double xMinimal = x + 10;
+                        double xMaksimal = x + lebarRuang - lebarKomponen - 10;
+
+                        rekomendasi.append("Rentang X = ")
+                                .append(xMinimal).append(" sampai ")
+                                .append(xMaksimal).append("\n\n");
+
+                        rekomendasi.append("Y = ")
+                                .append(yAtas).append(" atau ")
+                                .append(yBawah).append("\n");
+
+
+
+                    }
+                    else {
+
+                        double xKiri = x;
+                        double xKanan = x + lebarRuang - lebarKomponen;
+
+                        double yMinimal = y + 10;
+                        double yMaksimal = y + tinggiRuang - tinggiKomponen - 10;
+
+                        rekomendasi.append("X = ")
+                                .append(xKiri).append(" atau ")
+                                .append(xKanan).append("\n");
+
+                        rekomendasi.append("Rentang Y = ")
+                                .append(yMinimal).append(" sampai ")
+                                .append(yMaksimal).append("\n\n");
+                    }
+                }
+
+                if (rekomendasi.length() == 0) {
+                    rekomendasiLabel.setText(
+                            "Belum ada Ruang untuk dipasangi komponen."
+                    );
+                }
+                else {
+                    rekomendasiLabel.setText(
+                            "Rekomendasi posisi:\n" + rekomendasi
+                    );
+                }
+            });
+        } else {
+            orientasiInput = null;
         }
 
         // Tombol Add dan Cancel
@@ -247,8 +397,11 @@ public class ActionPanel extends VBox {
                 return;
             }
 
-            double x = Double.parseDouble(xInput.getText());
-            double y = Double.parseDouble(yInput.getText());
+            double posisiX = Double.parseDouble(xInput.getText());
+            double posisiY = Double.parseDouble(yInput.getText());
+
+            posisiX = Math.round(posisiX / 10) * 10;
+            posisiY = Math.round(posisiY / 10) * 10;
 
             double lebar = 0;
             double tinggi = 0;
@@ -309,7 +462,7 @@ public class ActionPanel extends VBox {
             }
 
             // Mengatur posisi komponen
-            komponen.setPosisi(x, y);
+            komponen.setPosisi(posisiX, posisiY);
 
             // Menambahkan komponen
             if (drawing.tambahKomponen(komponen)) {
@@ -356,5 +509,195 @@ public class ActionPanel extends VBox {
     private boolean angkaValid(String input) {
 
         return input.matches("-?\\d+(\\.\\d+)?");
+    }
+
+    //Buat Select
+    private void tampilkanFormSelect() {
+
+        getChildren().clear();
+
+        Label judulLabel = new Label("Select Component");
+
+        ComboBox<String> jenisInput = new ComboBox<>();
+
+        jenisInput.getItems().addAll(
+                "Ruang",
+                "Pintu",
+                "Jendela"
+        );
+
+        jenisInput.setPromptText("Jenis Komponen");
+
+        ComboBox<Integer> nomorInput = new ComboBox<>();
+
+        nomorInput.setPromptText("Nomor Komponen");
+
+        jenisInput.setOnAction(e -> {
+            nomorInput.getItems().clear();
+
+            String jenis = jenisInput.getValue();
+            int jumlah = 0;
+
+            for (Komponen komponen : drawing.getDaftarKomponen()) {
+                if (jenis.equals("Ruang") && komponen instanceof Ruang) jumlah++;
+                else if (jenis.equals("Pintu") && komponen instanceof Pintu) jumlah++;
+                else if (jenis.equals("Jendela") && komponen instanceof Jendela) jumlah++;
+            }
+
+            for (int i = 1; i <= jumlah; i++) {
+                nomorInput.getItems().add(i);
+            }
+        });
+
+        // Tombol Select dan Cancel
+        Button pilihButton = new Button("Select");
+        Button cancelButton = new Button("Cancel");
+
+        HBox buttonPanel = new HBox(10);
+
+        pilihButton.setOnAction(e -> {
+            if (jenisInput.getValue() == null || nomorInput.getValue() == null) {
+                log.tambahLog("Jenis atau nomor belum dipilih.");
+                return;
+            }
+
+            Komponen komponen = ambilKomponenBerdasarkanNomor(
+                    jenisInput.getValue(),
+                    nomorInput.getValue()
+            );
+
+            if (drawing.pilihKomponen(komponen)) {
+                canvas.renderKomponen();
+                info.updateInfo(komponen);
+                log.tambahLog("Komponen berhasil dipilih.");
+                tampilkanMenuUtama();
+            } else {
+                log.tambahLog("Komponen gagal dipilih.");
+            }
+        });
+
+// Event tombol Cancel
+        cancelButton.setOnAction(e -> {
+            tampilkanMenuUtama();
+        });
+
+        buttonPanel.getChildren().addAll(
+                pilihButton,
+                cancelButton
+        );
+
+        getChildren().addAll(
+                judulLabel,
+                jenisInput,
+                nomorInput,
+                buttonPanel
+        );
+    }
+
+    // Method lanjutan Select
+    private Komponen ambilKomponenBerdasarkanNomor(
+            String jenis, int nomor) {
+
+        int hitungan = 0;
+
+        for (Komponen komponen : drawing.getDaftarKomponen()) {
+
+            boolean sesuai = false;
+
+            if (jenis.equals("Ruang") && komponen instanceof Ruang) {
+                sesuai = true;
+            }
+            else if (jenis.equals("Pintu") && komponen instanceof Pintu) {
+                sesuai = true;
+            }
+            else if (jenis.equals("Jendela") && komponen instanceof Jendela) {
+                sesuai = true;
+            }
+
+            if (sesuai) {
+
+                hitungan++;
+
+                if (hitungan == nomor) {
+                    return komponen;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    //Buat Formnya Move
+    private void tampilkanFormMove() {
+
+        getChildren().clear();
+
+        Label judulLabel = new Label("Move Component");
+
+        TextField xInput = new TextField();
+        TextField yInput = new TextField();
+
+        xInput.setPromptText("Posisi X Baru");
+        yInput.setPromptText("Posisi Y Baru");
+
+        Button moveButton = new Button("Move");
+        Button cancelButton = new Button("Cancel");
+
+        HBox buttonPanel = new HBox(10);
+        buttonPanel.getChildren().addAll(
+                moveButton,
+                cancelButton
+        );
+
+        getChildren().addAll(
+                judulLabel,
+                xInput,
+                yInput,
+                buttonPanel
+        );
+
+        // Event Move
+        moveButton.setOnAction(e -> {
+
+            if (!angkaValid(xInput.getText())
+                    || !angkaValid(yInput.getText())) {
+
+                log.tambahLog("Input posisi tidak valid.");
+                return;
+            }
+
+            double posisiX = Double.parseDouble(xInput.getText());
+            double posisiY = Double.parseDouble(yInput.getText());
+
+            posisiX = Math.round(posisiX / 10) * 10;
+            posisiY = Math.round(posisiY / 10) * 10;
+
+            Komponen komponen = drawing.getKomponenTerpilih();
+            if (drawing.ruangMemilikiKomponen(komponen)) {
+                log.tambahLog("Ruang tidak dapat dipindahkan karena masih memiliki Pintu/Jendela.");
+                return;
+            }
+            else if (drawing.pindahKomponen(
+                    komponen,
+                    posisiX,
+                    posisiY)) {
+
+                canvas.renderKomponen();
+                info.updateInfo(komponen);
+
+                log.tambahLog("Komponen berhasil dipindahkan.");
+
+                tampilkanMenuUtama();
+
+            } else {
+
+                log.tambahLog("Komponen gagal dipindahkan.");
+            }
+        });
+
+        // Event Cancel
+        cancelButton.setOnAction(e -> {
+            tampilkanMenuUtama();
+        });
     }
 }

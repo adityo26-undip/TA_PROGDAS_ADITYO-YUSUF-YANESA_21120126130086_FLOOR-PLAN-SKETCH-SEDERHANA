@@ -126,6 +126,20 @@ public class DrawingController {
         if (komponen == null || !daftarKomponen.contains(komponen)) {
             return false;
         }
+        // Ruang tidak boleh dipindahkan jika memiliki Pintu/Jendela
+        else if (komponen instanceof Ruang) {
+
+            for (Komponen komponenLain : daftarKomponen) {
+
+                if (komponenLain instanceof Pintu
+                        || komponenLain instanceof Jendela) {
+
+                    if (cekPosisiTepi(komponenLain, (Ruang) komponen)) {
+                        return false;
+                    }
+                }
+            }
+        }
 
         // Menyimpan posisi sebelum dipindahkan.
         double posisiLamaX = komponen.getPosisiX();
@@ -307,6 +321,27 @@ public class DrawingController {
     // Membatalkan komponen yang sedang dipilih.
     public void batalPilihKomponen() {
         komponenTerpilih = null;
+    }
+
+    // Cek punya komponen buat log
+    public boolean ruangMemilikiKomponen(Komponen komponen) {
+
+        if (!(komponen instanceof Ruang)) {
+            return false;
+        }
+
+        for (Komponen komponenLain : daftarKomponen) {
+
+            if (komponenLain instanceof Pintu
+                    || komponenLain instanceof Jendela) {
+
+                if (cekPosisiTepi(komponenLain, (Ruang) komponen)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
 
